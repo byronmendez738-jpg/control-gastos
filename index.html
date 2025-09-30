@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Control de Gastos - Funeraria Nueva Vida</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { overflow-x: hidden; }
+    #sidebar {
+      position: fixed;
+      top: 0; left: -250px;
+      width: 250px; height: 100%;
+      background: #343a40; color: white;
+      transition: all 0.3s;
+      padding-top: 60px;
+      z-index: 1000;
+    }
+    #sidebar.active { left: 0; }
+    #sidebar ul { list-style: none; padding: 0; }
+    #sidebar ul li { padding: 15px; }
+    #sidebar ul li a { color: white; text-decoration: none; display: block; }
+    #sidebar ul li a:hover { background: #495057; }
+    #content { margin-left: 0; transition: all 0.3s; padding: 20px; }
+    #sidebar.active ~ #content { margin-left: 250px; }
+    .menu-btn { font-size: 24px; cursor: pointer; color: white; }
+    .close-btn { font-size: 20px; cursor: pointer; color: white; position: absolute; top: 10px; right: 15px; }
+    .navbar { background: #198754; }
+    .logo { max-height: 50px; }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar navbar-dark">
+    <div class="container-fluid">
+      <span class="menu-btn" onclick="toggleSidebar()">☰</span>
+      <span class="navbar-brand ms-3">Funeraria Nueva Vida</span>
+      <img src="logonuevavida.jpeg" alt="Logo" class="logo">
+    </div>
+  </nav>
+
+  <!-- Sidebar -->
+  <div id="sidebar">
+    <span class="close-btn" onclick="toggleSidebar()">✖</span>
+    <ul>
+      <li><a href="#" onclick="showSection('form-section')">➕ Nuevo registro</a></li>
+      <li><a href="#" onclick="showSection('records-section')">📋 Ver registros</a></li>
+      <li><a href="#" onclick="showSection('import-export-section')">📂 Importar / Exportar</a></li>
+      <li><a href="#" onclick="showSection('monthly-report-section')">📅 Reporte Mensual</a></li>
+    </ul>
+  </div>
+
+  <!-- Contenido -->
+  <div id="content" class="container mt-4">
+    <!-- Formulario -->
+    <div id="form-section">
+      <h3>Nuevo Registro</h3>
+      <form id="gastosForm" class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Cliente</label>
+          <input type="text" class="form-control" id="cliente" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Fecha</label>
+          <input type="date" class="form-control" id="fecha" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Valor Total de la Venta</label>
+          <input type="number" class="form-control" id="venta" required>
+        </div>
+
+        <h5 class="mt-4">Gastos</h5>
+        <div class="col-md-3"><label>Caja</label><input type="number" class="form-control gasto" data-name="Caja"></div>
+        <div class="col-md-3"><label>Certificado Médico</label><input type="number" class="form-control gasto" data-name="Certificado Médico"></div>
+        <div class="col-md-3"><label>Registro Civil</label><input type="number" class="form-control gasto" data-name="Registro Civil"></div>
+        <div class="col-md-3"><label>Flores</label><input type="number" class="form-control gasto" data-name="Flores"></div>
+        <div class="col-md-3"><label>Peajes</label><input type="number" class="form-control gasto" data-name="Peajes"></div>
+        <div class="col-md-3"><label>Carros</label><input type="number" class="form-control gasto" data-name="Carros"></div>
+        <div class="col-md-3"><label>Comisión</label><input type="number" class="form-control gasto" data-name="Comisión"></div>
+        <div class="col-md-3"><label>Formolizada</label><input type="number" class="form-control gasto" data-name="Formolizada"></div>
+        <div class="col-md-3"><label>Cafetería</label><input type="number" class="form-control gasto" data-name="Cafetería"></div>
+        <div class="col-md-3"><label>Carroza</label><input type="number" class="form-control gasto" data-name="Carroza"></div>
+        <div class="col-md-3"><label>Trabajadores</label><input type="number" class="form-control gasto" data-name="Trabajadores"></div>
+
+        <div class="col-md-6 mt-3">
+          <label>Total de Gastos</label>
+          <input type="number" id="totalGastos" class="form-control" readonly>
+        </div>
+        <div class="col-md-6 mt-3">
+          <label>Ganancia</label>
+          <input type="number" id="ganancia" class="form-control" readonly>
+        </div>
+
+        <div class="col-12 mt-3">
+          <button type="submit" class="btn btn-success">Guardar</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Registros -->
+    <div id="records-section" style="display:none;">
+      <h3>Registros Guardados</h3>
+      <table class="table table-bordered mt-3" id="recordsTable">
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>Fecha</th>
+            <th>Venta</th>
+            <th>Total Gastos</th>
+            <th>Ganancia</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- Importar / Exportar -->
+    <div id="import-export-section" style="display:none;">
+      <h3>Importar / Exportar</h3>
+      <button class="btn btn-outline-success me-2" onclick="exportToExcel()">Exportar a Excel</button>
+      <button class="btn btn-outline-danger me-2" onclick="exportToPDF()">Exportar a PDF</button>
+      <button class="btn btn-outline-primary me-2" onclick="exportToJSON()">Exportar a JSON</button>
+      <input type="file" id="importFile" class="form-control mt-3" onchange="importFromJSON(event)">
+    </div>
+
+    <!-- Reporte Mensual -->
+    <div id="monthly-report-section" style="display:none;">
+      <h3>Reporte Mensual</h3>
+      <div class="row mb-3">
+        <div class="col-md-3">
+          <label>Mes</label>
+          <select id="mesSeleccionado" class="form-control"></select>
+        </div>
+        <div class="col-md-3">
+          <label>Año</label>
+          <select id="anioSeleccionado" class="form-control"></select>
+        </div>
+        <div class="col-md-6 d-flex align-items-end">
+          <button class="btn btn-dark ms-2" onclick="generarReporteMensual()">Generar</button>
+          <button class="btn btn-outline-danger ms-2" onclick="exportarPDFMensual()">Exportar PDF</button>
+          <button class="btn btn-outline-success ms-2" onclick="exportarExcelMensual()">Exportar Excel</button>
+        </div>
+      </div>
+      <div id="resumenMensual" class="mb-3"></div>
+      <canvas id="graficoMensual" style="max-height:300px;"></canvas>
+      <table class="table table-bordered mt-3" id="tablaMensual" style="display:none;">
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>Fecha</th>
+            <th>Venta</th>
+            <th>Total Gastos</th>
+            <th>Ganancia</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Modal Editar -->
+  <div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <form id="editForm" class="modal-body row g-3">
+          <h5>Editar Registro</h5>
+          <input type="hidden" id="editIndex">
+          <div class="col-md-4">
+            <label>Cliente</label>
+            <input type="text" class="form-control" id="editCliente">
+          </div>
+          <div class="col-md-4">
+            <label>Fecha</label>
+            <input type="date" class="form-control" id="editFecha">
+          </div>
+          <div class="col-md-4">
+            <label>Venta</label>
+            <input type="number" class="form-control" id="editVenta">
+          </div>
+
+          <h6 class="mt-3">Gastos</h6>
+          <div id="editGastos" class="row g-2"></div>
+
+          <div class="col-md-6">
+            <label>Total Gastos</label>
+            <input type="number" class="form-control" id="editTotalGastos" readonly>
+          </div>
+          <div class="col-md-6">
+            <label>Ganancia</label>
+            <input type="number" class="form-control" id="editGanancia" readonly>
+          </div>
+          <div class="col-12 mt-3">
+            <button type="submit" class="btn btn-primary">Actualizar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- JS -->
+  <script>
+    // libs
+    const { jsPDF } = window.jspdf;
+    // app data
+    let registros = JSON.parse(localStorage.getItem('registros')) || [];
+    let chartMensual = null;
+
+    // inicializadores UI
+    function toggleSidebar() { document.getElementById("sidebar").classList.toggle("active"); }
+    function showSection(id) {
+      document.querySelectorAll("#content > div").forEach(sec => sec.style.display = "none");
+      document.getElementById(id).style.display = "block";
+    }
+
+    // Poblamos selects de mes y año al cargar
+    (function poblarMesesAnios(){
+      const meses = [
+        {v:'01', t:'Enero'},{v:'02', t:'Febrero'},{v:'03', t:'Marzo'},{v:'04', t:'Abril'},
+        {v:'05', t:'Mayo'},{v:'06', t:'Junio'},{v:'07', t:'Julio'},{v:'08', t:'Agosto'},
+        {v:'09', t:'Septiembre'},{v:'10', t:'Octubre'},{v:'11', t:'Noviembre'},{v:'12', t:'Diciembre'}
+      ];
+      const selMes = document.getElementById("mesSeleccionado");
+      meses.forEach(m => selMes.add(new Option(m.t, m.v)));
+
+      const selAnio = document.getElementById("anioSeleccionado");
+      const añoActual = new Date().getFullYear();
+      const inicio = Math.max(2020, añoActual - 5);
+      for(let y = inicio; y <= añoActual+1; y++){
+        selAnio.add(new Option(y, String(y)));
+      }
+      // valores por defecto: mes actual y año actual
+      selMes.value = String(new Date().getMonth()+1).padStart(2,'0');
+      selAnio.value = String(añoActual);
+    })();
+
+    // =================== FORMULARIO ===================
+    document.querySelectorAll(".gasto, #venta").forEach(input => input.addEventListener("input", calcularTotales));
+    function calcularTotales() {
+      let totalGastos = 0;
+      document.querySelectorAll(".gasto").forEach(g => totalGastos += Number(g.value) || 0);
+      document.getElementById("totalGastos").value = totalGastos;
+      let venta = Number(document.getElementById("venta").value) || 0;
+      document.getElementById("ganancia").value = venta - totalGastos;
+    }
+
+    document.getElementById("gastosForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const cliente = document.getElementById("cliente").value.trim();
+      const fecha = document.getElementById("fecha").value;
+      const venta = Number(document.getElementById("venta").value) || 0;
+      const totalGastos = Number(document.getElementById("totalGastos").value) || 0;
+      const ganancia = Number(document.getElementById("ganancia").value) || 0;
+      let gastosDetalle = {};
+      document.querySelectorAll(".gasto").forEach(g => gastosDetalle[g.dataset.name] = Number(g.value) || 0);
+      registros.push({ cliente, fecha, venta, totalGastos, ganancia, gastosDetalle });
+      localStorage.setItem("registros", JSON.stringify(registros));
+      actualizarTabla();
+      e.target.reset();
+      document.getElementById("totalGastos").value = "";
+      document.getElementById("ganancia").value = "";
+      // si está viendo reportes mensuales, regenerar para mantener datos actualizados
+      if(document.getElementById("monthly-report-section").style.display !== "none"){
+        // dejamos a usuario presionar Generar de nuevo (no forzamos)
+      }
+    });
+
+    // =================== TABLA PRINCIPAL ===================
+    function actualizarTabla() {
+      const tbody = document.querySelector("#recordsTable tbody");
+      tbody.innerHTML = "";
+      registros.forEach((r, i) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${r.cliente}</td>
+          <td>${r.fecha}</td>
+          <td>$${r.venta}</td>
+          <td>$${r.totalGastos}</td>
+          <td>$${r.ganancia}</td>
+          <td>
+            <button class="btn btn-sm btn-warning me-2" onclick="abrirEditar(${i})">Editar</button>
+            <button class="btn btn-sm btn-info me-2" onclick="verReporte(${i})">Reporte</button>
+            <button class="btn btn-sm btn-danger" onclick="borrarRegistro(${i})">Borrar</button>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // =================== EDICIÓN ===================
+    function abrirEditar(index) {
+      index = Number(index);
+      const r = registros[index];
+      document.getElementById("editIndex").value = index;
+      document.getElementById("editCliente").value = r.cliente;
+      document.getElementById("editFecha").value = r.fecha;
+      document.getElementById("editVenta").value = r.venta;
+      const gastosDiv = document.getElementById("editGastos");
+      gastosDiv.innerHTML = "";
+      // crear inputs con los mismos gastos por defecto
+      Object.entries(r.gastosDetalle).forEach(([k, v]) => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "col-md-3";
+        wrapper.innerHTML = `
+          <label>${k}</label>
+          <input type="number" class="form-control editGasto" data-name="${k}" value="${v}">
+        `;
+        gastosDiv.appendChild(wrapper);
+      });
+      // calcular totals en modal
+      calcularTotalesEdicion();
+      // mostrar modal (asegurar bootstrap JS cargado)
+      const modalEl = document.getElementById("editModal");
+      const modal = new bootstrap.Modal(modalEl);
+      modal.show();
+      // enlazar entradas a recálculo
+      document.querySelectorAll(".editGasto, #editVenta").forEach(inp => {
+        inp.removeEventListener("input", calcularTotalesEdicion); // por si ya tenía
+        inp.addEventListener("input", calcularTotalesEdicion);
+      });
+    }
+
+    function calcularTotalesEdicion() {
+      let total = 0;
+      document.querySelectorAll(".editGasto").forEach(g => total += Number(g.value) || 0);
+      document.getElementById("editTotalGastos").value = total;
+      let venta = Number(document.getElementById("editVenta").value) || 0;
+      document.getElementById("editGanancia").value = venta - total;
+    }
+
+    document.getElementById("editForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const index = parseInt(document.getElementById("editIndex").value, 10);
+      const cliente = document.getElementById("editCliente").value.trim();
+      const fecha = document.getElementById("editFecha").value;
+      const venta = Number(document.getElementById("editVenta").value) || 0;
+      const totalGastos = Number(document.getElementById("editTotalGastos").value) || 0;
+      const ganancia = Number(document.getElementById("editGanancia").value) || 0;
+      let gastosDetalle = {};
+      document.querySelectorAll(".editGasto").forEach(g => gastosDetalle[g.dataset.name] = Number(g.value) || 0);
+      registros[index] = { cliente, fecha, venta, totalGastos, ganancia, gastosDetalle };
+      localStorage.setItem("registros", JSON.stringify(registros));
+      actualizarTabla();
+      // ocultar modal
+      const modalEl = document.getElementById("editModal");
+      const modalInst = bootstrap.Modal.getInstance(modalEl);
+      if(modalInst) modalInst.hide();
+    });
+
+    // =================== BORRAR ===================
+    function borrarRegistro(index) {
+      if (confirm("¿Seguro que quieres borrar este registro?")) {
+        registros.splice(index, 1);
+        localStorage.setItem("registros", JSON.stringify(registros));
+        actualizarTabla();
+      }
+    }
+
+    // =================== REPORTES ===================
+    function verReporte(index) {
+      const r = registros[index];
+      const doc = new jsPDF();
+      doc.addImage("logonuevavida.jpeg", "JPEG", 150, 10, 50, 20);
+      doc.setFontSize(16);
+      doc.text("Reporte Individual - Funeraria Nueva Vida", 10, 20);
+      doc.autoTable({
+        startY: 40,
+        head: [["Cliente", "Fecha", "Venta", "Total Gastos", "Ganancia"]],
+        body: [[r.cliente, r.fecha, `$${r.venta}`, `$${r.totalGastos}`, `$${r.ganancia}`]]
+      });
+      let gastos = Object.entries(r.gastosDetalle).map(([k,v])=>[k, `$${v}`]);
+      doc.autoTable({ startY: doc.lastAutoTable.finalY + 10, head: [["Gasto", "Valor"]], body: gastos });
+      doc.save(`Reporte_${r.cliente}.pdf`);
+    }
+
+    function exportToExcel() {
+      const ws = XLSX.utils.json_to_sheet(registros);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Registros");
+      XLSX.writeFile(wb, "registros.xlsx");
+    }
+
+    function exportToPDF() {
+      const doc = new jsPDF();
+      doc.addImage("logonuevavida.jpeg", "JPEG", 150, 10, 50, 20);
+      doc.setFontSize(16);
+      doc.text("Registros - Funeraria Nueva Vida", 10, 20);
+      doc.autoTable({
+        startY: 40,
+        head: [["Cliente", "Fecha", "Venta", "Total Gastos", "Ganancia"]],
+        body: registros.map(r => [r.cliente, r.fecha, `$${r.venta}`, `$${r.totalGastos}`, `$${r.ganancia}`])
+      });
+      doc.save("registros.pdf");
+    }
+
+    function exportToJSON() {
+      const blob = new Blob([JSON.stringify(registros, null, 2)], {type: "application/json"});
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "registros.json";
+      link.click();
+    }
+
+    function importFromJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        registros = JSON.parse(e.target.result);
+        localStorage.setItem("registros", JSON.stringify(registros));
+        actualizarTabla();
+      };
+      reader.readAsText(file);
+    }
+
+    // =================== REPORTE MENSUAL ===================
+    function generarReporteMensual() {
+      const mes = document.getElementById("mesSeleccionado").value; // '01'..'12'
+      const anio = document.getElementById("anioSeleccionado").value; // '2025'
+      if (!mes || !anio) return alert("Seleccione mes y año.");
+      const prefix = `${anio}-${mes}`;
+      const filtrados = registros.filter(r => r.fecha && r.fecha.startsWith(prefix));
+
+      const totalVentas = filtrados.reduce((sum, r) => sum + (r.venta || 0), 0);
+      const totalGastos = filtrados.reduce((sum, r) => sum + (r.totalGastos || 0), 0);
+      const totalGanancia = filtrados.reduce((sum, r) => sum + (r.ganancia || 0), 0);
+
+      document.getElementById("resumenMensual").innerHTML = `
+        <div class="alert alert-secondary">
+          <strong>Totales ${getNombreMes(mes)} ${anio}:</strong><br>
+          Ventas: $${totalVentas} &nbsp; | &nbsp; Gastos: $${totalGastos} &nbsp; | &nbsp; Ganancia: $${totalGanancia}
+        </div>`;
+
+      // tabla de registros del mes (opcional - te la dejo)
+      const tabla = document.getElementById("tablaMensual");
+      const tbody = tabla.querySelector("tbody");
+      tbody.innerHTML = "";
+      if(filtrados.length > 0){
+        filtrados.forEach(r => {
+          tbody.innerHTML += `<tr>
+            <td>${r.cliente}</td>
+            <td>${r.fecha}</td>
+            <td>$${r.venta}</td>
+            <td>$${r.totalGastos}</td>
+            <td>$${r.ganancia}</td>
+          </tr>`;
+        });
+        tabla.style.display = "table";
+      } else {
+        tabla.style.display = "none";
+      }
+
+      // gráfico
+      const ctx = document.getElementById("graficoMensual").getContext("2d");
+      if(chartMensual) chartMensual.destroy();
+      chartMensual = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: ["Ventas", "Gastos", "Ganancia"],
+          datasets: [{
+            label: `${getNombreMes(mes)} ${anio}`,
+            data: [totalVentas, totalGastos, totalGanancia],
+            backgroundColor: ["#198754", "#dc3545", "#0d6efd"]
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    function getNombreMes(m){
+      const map = { '01':'Enero','02':'Febrero','03':'Marzo','04':'Abril','05':'Mayo','06':'Junio',
+                    '07':'Julio','08':'Agosto','09':'Septiembre','10':'Octubre','11':'Noviembre','12':'Diciembre' };
+      return map[m] || m;
+    }
+
+    function exportarPDFMensual() {
+      const mes = document.getElementById("mesSeleccionado").value;
+      const anio = document.getElementById("anioSeleccionado").value;
+      if(!mes || !anio) return alert("Genere el reporte primero.");
+      const prefix = `${anio}-${mes}`;
+      const filtrados = registros.filter(r => r.fecha && r.fecha.startsWith(prefix));
+      const totalVentas = filtrados.reduce((sum, r) => sum + (r.venta || 0), 0);
+      const totalGastos = filtrados.reduce((sum, r) => sum + (r.totalGastos || 0), 0);
+      const totalGanancia = filtrados.reduce((sum, r) => sum + (r.ganancia || 0), 0);
+
+      const doc = new jsPDF();
+      doc.addImage("logonuevavida.jpeg", "JPEG", 150, 10, 50, 20);
+      doc.setFontSize(16);
+      doc.text(`Reporte Mensual - ${getNombreMes(mes)} ${anio}`, 10, 20);
+      doc.autoTable({
+        startY: 40,
+        head: [["Total Ventas", "Total Gastos", "Ganancia"]],
+        body: [[`$${totalVentas}`, `$${totalGastos}`, `$${totalGanancia}`]]
+      });
+      doc.save(`Reporte_Mensual_${anio}-${mes}.pdf`);
+    }
+
+    function exportarExcelMensual() {
+      const mes = document.getElementById("mesSeleccionado").value;
+      const anio = document.getElementById("anioSeleccionado").value;
+      if(!mes || !anio) return alert("Genere el reporte primero.");
+      const prefix = `${anio}-${mes}`;
+      const filtrados = registros.filter(r => r.fecha && r.fecha.startsWith(prefix));
+      // Para Excel exportamos sólo el resumen (totales)
+      const totalVentas = filtrados.reduce((sum, r) => sum + (r.venta || 0), 0);
+      const totalGastos = filtrados.reduce((sum, r) => sum + (r.totalGastos || 0), 0);
+      const totalGanancia = filtrados.reduce((sum, r) => sum + (r.ganancia || 0), 0);
+
+      const ws = XLSX.utils.json_to_sheet([{
+        "Mes": `${getNombreMes(mes)} ${anio}`,
+        "Total Ventas": totalVentas,
+        "Total Gastos": totalGastos,
+        "Ganancia": totalGanancia
+      }]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Resumen Mensual");
+      XLSX.writeFile(wb, `Resumen_Mensual_${anio}-${mes}.xlsx`);
+    }
+
+    // iniciar tabla al cargar
+    actualizarTabla();
+  </script>
+
+  <!-- Bootstrap JS al final (necesario para modal) -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
